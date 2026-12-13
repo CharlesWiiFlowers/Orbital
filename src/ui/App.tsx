@@ -144,7 +144,7 @@ export function App() {
         <span className="corner bl" />
         <span className="corner br" />
       </div>
-      <div className="chrome">
+      <div className="chrome" inert={observe}>
         <Hud spec={spec} status={status} />
         <EventLog events={events} onFocus={(e) => engineRef.current?.focusEvent(e)} />
         {audioOpen && engineRef.current && (
