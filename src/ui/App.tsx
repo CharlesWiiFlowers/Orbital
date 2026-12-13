@@ -22,7 +22,7 @@ function detectQuality(): number {
 function hasWebGL(): boolean {
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    return !!c.getContext('webgl2');
   } catch {
     return false;
   }
@@ -40,22 +40,28 @@ export function App() {
   const [observe, setObserve] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
   const [idle, setIdle] = useState(false);
-  const [webgl] = useState(hasWebGL);
+  const [webgl, setWebgl] = useState(hasWebGL);
 
   useEffect(() => {
     if (!stageRef.current || !webgl) return;
-    const engine = new Engine(
-      stageRef.current,
-      { reducedMotion: prefersReducedMotion(), quality: detectQuality() },
-      {
-        onUniverse: (s) => {
-          setSpec(s);
-          setEvents([]);
+    let engine: Engine;
+    try {
+      engine = new Engine(
+        stageRef.current,
+        { reducedMotion: prefersReducedMotion(), quality: detectQuality() },
+        {
+          onUniverse: (s) => {
+            setSpec(s);
+            setEvents([]);
+          },
+          onEvent: (e) => setEvents((prev) => [e, ...prev].slice(0, MAX_EVENTS)),
+          onStatus: setStatus,
         },
-        onEvent: (e) => setEvents((prev) => [e, ...prev].slice(0, MAX_EVENTS)),
-        onStatus: setStatus,
-      },
-    );
+      );
+    } catch {
+      setWebgl(false);
+      return;
+    }
     engineRef.current = engine;
     engine.start();
     return () => {
