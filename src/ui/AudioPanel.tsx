@@ -20,7 +20,7 @@ export function AudioPanel({ audio, status, onClose }: Props) {
     setError('');
     try {
       await audio.useMicrophone();
-      setSource('mic');
+      setSource(audio.source);
     } catch {
       setError('Microphone unavailable or permission denied.');
       setSource('off');
@@ -34,9 +34,9 @@ export function AudioPanel({ audio, status, onClose }: Props) {
     setError('');
     try {
       await audio.useFile(file);
-      setSource('file');
-      setFileName(file.name);
-      setPlaying(true);
+      setSource(audio.source);
+      setFileName(audio.fileName);
+      setPlaying(audio.playing);
     } catch {
       setError('Could not play that file.');
       setSource('off');

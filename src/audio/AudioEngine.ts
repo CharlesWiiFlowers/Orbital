@@ -26,6 +26,8 @@ export class AudioEngine {
   private element: HTMLAudioElement | null = null;
   private objectUrl: string | null = null;
   private readonly peaks = { bass: 0.25, mid: 0.2, treble: 0.12 };
+  /** Bumped on every source change so a superseded async request can tell it lost. */
+  private generation = 0;
 
   private ensureContext(): { ctx: AudioContext; analyser: AnalyserNode } {
     if (!this.ctx) {
@@ -40,12 +42,18 @@ export class AudioEngine {
 
   async useMicrophone(): Promise<void> {
     this.stopSource();
+    const gen = this.generation;
     const { ctx, analyser } = this.ensureContext();
     await ctx.resume();
-    this.stream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    const src = ctx.createMediaStreamSource(this.stream);
+    if (gen !== this.generation) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    this.stream = stream;
+    const src = ctx.createMediaStreamSource(stream);
     src.connect(analyser); // analysed only, never played back
     this.node = src;
     this.source = 'mic';
@@ -67,7 +75,14 @@ export class AudioEngine {
     this.node = src;
     this.source = 'file';
     this.fileName = file.name;
-    await el.play();
+    const gen = this.generation;
+    try {
+      await el.play();
+    } catch (err) {
+      if (gen !== this.generation) return; // superseded: whoever replaced it already cleaned up
+      this.stopSource();
+      throw err;
+    }
   }
 
   togglePlayback(): boolean {
@@ -82,6 +97,7 @@ export class AudioEngine {
   }
 
   stopSource() {
+    this.generation++;
     this.node?.disconnect();
     this.node = null;
     try {
