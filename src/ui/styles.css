@@ -481,7 +481,10 @@ input {
 @media (max-width: 720px) {
   .hud { top: 26px; left: 24px; }
   .readout { display: none; }
-  .events { display: none; }
+  .events { left: auto; right: 16px; bottom: auto; top: 22px; max-width: 58vw; text-align: right; }
+  .events h2 { display: none; }
+  .events li:not(:first-child) { display: none; }
+  .events button { padding: 0 9px 0 0; border-left: 0; border-right: 1px solid var(--line); }
   .controls { right: 16px; left: 16px; bottom: 22px; justify-content: center; }
   .seed { width: 100%; justify-content: center; border-right: 0; margin: 0 0 6px; padding: 0; }
   .audio-panel { right: 16px; left: 16px; width: auto; bottom: 110px; }
